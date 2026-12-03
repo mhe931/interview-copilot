@@ -110,4 +110,3 @@ overlay. Latest persisted answer is the prominent current answer after reopen;
 when a new answer starts it moves into reverse-chronological history. Duplicate
 continues to create an isolated session with no copied answers.
 ```
-
