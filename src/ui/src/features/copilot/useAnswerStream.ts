@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SessionEvent } from './useSessionEvents';
 import { useApp } from '@/lib/app-context';
-import type { AnswerModifier, AnswerOrigin, QuestionType } from '@/types/api';
+import type { AnswerModifier, AnswerOrigin, QuestionType, TranscriptAnswer } from '@/types/api';
 
 export interface AnswerState {
+  id: string | null;
+  createdAt: string | null;
   question: string;
   text: string;
   questionType: QuestionType | null;
@@ -14,24 +16,63 @@ export interface AnswerState {
   error: string | null;
 }
 
-const IDLE: AnswerState = { question: '', text: '', questionType: null, version: 0, origin: null, sourceDocument: null, status: 'idle', error: null };
+const IDLE: AnswerState = { id: null, createdAt: null, question: '', text: '', questionType: null, version: 0, origin: null, sourceDocument: null, status: 'idle', error: null };
 
 /** Streams answers for one session; a new question cancels the previous stream (atlas/copilot-pipeline.md). */
 export function useAnswerStream(sessionId: string, fallbackProvider = 'ollama') {
   const { api, platform } = useApp();
   const [answer, setAnswer] = useState<AnswerState>(IDLE);
+  const [history, setHistory] = useState<TranscriptAnswer[]>([]);
+  const [historyError, setHistoryError] = useState<string | null>(null);
   const [canCancel, setCanCancel] = useState(false);
   const controller = useRef<AbortController | null>(null);
   const activeEvent = useRef<{ segmentId: string } | { requestId: string } | null>(null);
   const localRequests = useRef(new Set<string>());
   const answerStartedAt = useRef<number | null>(null);
   const firstDisplayedLogged = useRef(false);
+  const generation = useRef(0);
+  const answerRef = useRef(answer);
+  answerRef.current = answer;
 
-  useEffect(() => () => {
-    controller.current?.abort();
+  const synchronizePersisted = useCallback(async (expectedGeneration: number, exposeLatest: boolean) => {
+    try {
+      const transcript = await api.getTranscript(sessionId);
+      if (generation.current !== expectedGeneration) return;
+      const answers = [...(transcript.answers ?? [])].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+      setHistoryError(null);
+      if (exposeLatest && answers.length > 0) {
+        const latest = answers[answers.length - 1]!;
+        setAnswer(fromPersisted(latest));
+        setHistory(answers.slice(0, -1).reverse());
+      } else {
+        setHistory(answers.reverse());
+      }
+    } catch (err) {
+      if (generation.current === expectedGeneration) {
+        setHistoryError(err instanceof Error ? err.message : 'Could not load answer history.');
+      }
+    }
+  }, [api, sessionId]);
+
+  useEffect(() => {
+    const requestIds = localRequests.current;
+    generation.current += 1;
+    const currentGeneration = generation.current;
+    setAnswer(IDLE);
+    setHistory([]);
+    setHistoryError(null);
+    setCanCancel(false);
     activeEvent.current = null;
-    localRequests.current.clear();
-  }, [sessionId]);
+    requestIds.clear();
+    void synchronizePersisted(currentGeneration, true);
+    return () => {
+      generation.current += 1;
+      controller.current?.abort();
+      controller.current = null;
+      activeEvent.current = null;
+      requestIds.clear();
+    };
+  }, [sessionId, synchronizePersisted]);
 
   useEffect(() => {
     if (answer.text.length > 0 && answerStartedAt.current !== null && !firstDisplayedLogged.current) {
@@ -54,11 +95,24 @@ export function useAnswerStream(sessionId: string, fallbackProvider = 'ollama') 
     }
   }, [api, fallbackProvider]);
 
+  const beginRuntime = useCallback((question: string) => {
+    controller.current?.abort();
+    const current = answerRef.current;
+    if (current.id && current.status !== 'idle' && current.status !== 'streaming') {
+      setHistory((existing) => prependUnique(existing, toPersistedAnswer(current)));
+    }
+    generation.current += 1;
+    const currentGeneration = generation.current;
+    beginTiming();
+    setAnswer({ ...IDLE, question, status: 'streaming' });
+    void synchronizePersisted(currentGeneration, false);
+    return currentGeneration;
+  }, [beginTiming, synchronizePersisted]);
+
   const ask = useCallback(
     async (question: string, modifier: AnswerModifier = 'None', previous?: AnswerState) => {
-      controller.current?.abort();
+      const currentGeneration = beginRuntime(question);
       activeEvent.current = null;
-      beginTiming();
       const abort = new AbortController();
       controller.current = abort;
       setCanCancel(true);
@@ -89,6 +143,7 @@ export function useAnswerStream(sessionId: string, fallbackProvider = 'ollama') 
                 setCanCancel(false);
                 if (answerStartedAt.current !== null) logAnswerTiming('display-complete', answerStartedAt.current);
                 setAnswer((s) => ({ ...s, status: 'done' }));
+                void synchronizePersisted(currentGeneration, true);
               }
             },
           },
@@ -101,7 +156,7 @@ export function useAnswerStream(sessionId: string, fallbackProvider = 'ollama') 
         }
       }
     },
-    [api, platform, sessionId, effectiveProvider, beginTiming],
+    [api, platform, sessionId, effectiveProvider, beginRuntime, synchronizePersisted],
   );
 
   const cancel = useCallback(async () => {
@@ -136,28 +191,25 @@ export function useAnswerStream(sessionId: string, fallbackProvider = 'ollama') 
 
   /** Starts showing an automatic answer for a detected question (#22); a newer one replaces it. */
   const beginAuto = useCallback((question: string, segmentId: string) => {
-    controller.current?.abort();
-    beginTiming();
+    beginRuntime(question);
     activeEvent.current = { segmentId };
     setCanCancel(true);
-    setAnswer({ ...IDLE, question, status: 'streaming' });
-  }, [beginTiming]);
+  }, [beginRuntime]);
 
   const beginExternal = useCallback((question: string, requestId: string) => {
     if (localRequests.current.has(requestId)) return;
-    controller.current?.abort();
-    beginTiming();
+    beginRuntime(question);
     activeEvent.current = { requestId };
     setCanCancel(false);
-    setAnswer({ ...IDLE, question, status: 'streaming' });
-  }, [beginTiming]);
+  }, [beginRuntime]);
 
   /**
    * Applies `answer.delta` / `answer.done` / `error` events of the automatic answer. Ignored unless one is in
    * progress, so the events a manual answer also publishes don't double up with its own stream.
    */
   const applyEvent = useCallback((event: SessionEvent) => {
-    const data = (event.data ?? {}) as { token?: string; version?: number; questionType?: QuestionType; origin?: AnswerOrigin; sourceDocument?: string | null; message?: string; segmentId?: string; requestId?: string };
+    const data = (event.data ?? {}) as { token?: string; version?: number; questionType?: QuestionType; origin?: AnswerOrigin; sourceDocument?: string | null; message?: string; segmentId?: string; requestId?: string; answerId?: string };
+    if (data.requestId && localRequests.current.has(data.requestId)) return;
     const current = activeEvent.current;
     if (!current || ('segmentId' in current ? data.segmentId !== current.segmentId : data.requestId !== current.requestId)) {
       return;
@@ -177,7 +229,8 @@ export function useAnswerStream(sessionId: string, fallbackProvider = 'ollama') 
         activeEvent.current = null;
         setCanCancel(false);
         if (answerStartedAt.current !== null) logAnswerTiming('display-complete', answerStartedAt.current);
-        setAnswer((s) => ({ ...s, status: 'done' }));
+        setAnswer((s) => ({ ...s, id: data.answerId ?? s.id, status: 'done' }));
+        void synchronizePersisted(generation.current, true);
         break;
       case 'answer.cancelled':
         activeEvent.current = null;
@@ -190,9 +243,47 @@ export function useAnswerStream(sessionId: string, fallbackProvider = 'ollama') 
         setAnswer((s) => ({ ...s, status: 'error', error: data.message ?? 'The answer failed.' }));
         break;
     }
-  }, []);
+  }, [synchronizePersisted]);
 
-  return { answer, ask, cancel, canCancel, beginAuto, beginExternal, applyEvent };
+  const reloadHistory = useCallback(() => {
+    const currentGeneration = generation.current;
+    const isStreaming = answerRef.current.status === 'streaming';
+    void synchronizePersisted(currentGeneration, !isStreaming);
+  }, [synchronizePersisted]);
+
+  return { answer, history, historyError, reloadHistory, ask, cancel, canCancel, beginAuto, beginExternal, applyEvent };
+}
+
+function fromPersisted(answer: TranscriptAnswer): AnswerState {
+  return {
+    id: answer.id,
+    createdAt: answer.createdAt,
+    question: answer.question,
+    text: answer.text,
+    questionType: answer.questionType,
+    version: answer.version,
+    origin: answer.origin,
+    sourceDocument: answer.sourceDocument,
+    status: 'done',
+    error: null,
+  };
+}
+
+function toPersistedAnswer(answer: AnswerState): TranscriptAnswer {
+  return {
+    id: answer.id!,
+    createdAt: answer.createdAt ?? new Date().toISOString(),
+    question: answer.question,
+    questionType: answer.questionType!,
+    version: answer.version,
+    text: answer.text,
+    origin: answer.origin ?? 'Generated',
+    sourceDocument: answer.sourceDocument,
+  };
+}
+
+function prependUnique(history: TranscriptAnswer[], answer: TranscriptAnswer): TranscriptAnswer[] {
+  return [answer, ...history.filter((item) => item.id !== answer.id)];
 }
 
 function logAnswerTiming(stage: 'first-displayed' | 'display-complete', startedAt: number) {

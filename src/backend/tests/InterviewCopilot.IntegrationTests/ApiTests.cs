@@ -44,6 +44,21 @@ public sealed class ApiTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Should_AllowPackagedDesktopOrigin_Preflight()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Options, "/api/auth/sign-in");
+        request.Headers.Add("Origin", "app://interview-copilot");
+        request.Headers.Add("Access-Control-Request-Method", "POST");
+        request.Headers.Add("Access-Control-Request-Headers", "content-type");
+
+        var response = await _factory.CreateClient().SendAsync(request, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        response.Headers.GetValues("Access-Control-Allow-Origin")
+            .Should().ContainSingle().Which.Should().Be("app://interview-copilot");
+    }
+
+    [Fact]
     public async Task Should_RejectAnonymousRequests()
     {
         var response = await _factory.CreateClient().GetAsync("/api/sessions", Ct);
@@ -200,7 +215,9 @@ public sealed class ApiTests : IClassFixture<ApiFactory>
 
         response.Content.Headers.ContentType!.MediaType.Should().Be("text/event-stream");
         body.Should().Contain("event: meta").And.Contain("event: delta").And.Contain("data: Suggested ").And.Contain("event: done");
-        transcript!.Answers.Should().ContainSingle().Which.Text.Should().Be("Suggested answer.");
+        var answer = transcript!.Answers.Should().ContainSingle().Which;
+        answer.Id.Should().NotBeEmpty();
+        answer.Text.Should().Be("Suggested answer.");
         pdf.Content.Headers.ContentType!.MediaType.Should().Be("application/pdf");
     }
 

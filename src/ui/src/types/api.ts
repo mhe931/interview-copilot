@@ -93,6 +93,7 @@ export interface TranscriptEntry {
 }
 
 export interface TranscriptAnswer {
+  id: string;
   createdAt: string;
   question: string;
   questionType: QuestionType;

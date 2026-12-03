@@ -118,7 +118,7 @@ public class InfrastructureTests
             SessionMode.LiveInterview,
             DateTimeOffset.UtcNow,
             [new TranscriptEntryDto(1_000, Speaker.Interviewer, "Why Acme?"), new TranscriptEntryDto(3_000, Speaker.Candidate, "Because…")],
-            [new AnswerEntryDto(DateTimeOffset.UtcNow, "Why Acme?", QuestionType.Experience, 1, "Suggested")],
+            [new AnswerEntryDto(Guid.NewGuid(), DateTimeOffset.UtcNow, "Why Acme?", QuestionType.Experience, 1, "Suggested")],
             [new PracticeAttemptDto(Guid.NewGuid(), "Why C#?", "Because it is typed.", 8, "Good structure.", DateTimeOffset.UtcNow)]);
 
         var pdf = new QuestPdfTranscriptExporter().Export(transcript);

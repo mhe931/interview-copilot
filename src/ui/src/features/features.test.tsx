@@ -201,7 +201,7 @@ describe('SessionPage', () => {
     await userEvent.upload(screen.getByLabelText('Add documents'), [new File(['a'], 'a.txt'), new File(['b'], 'b.txt')]);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('You can add 1 more document (max 10).');
-    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(fetchImpl.mock.calls.filter((call) => call[1]?.method === 'POST')).toHaveLength(0);
   });
 
   it('exports the transcript as a PDF download', async () => {
@@ -298,7 +298,7 @@ describe('LiveAssistant and AnswerCard', () => {
     const onModify = vi.fn();
     render(
       <AnswerCard
-        answer={{ question: 'Q', text: 'A', questionType: null, version: 2, origin: null, sourceDocument: null, status: 'done', error: null }}
+        answer={{ id: 'answer-1', createdAt: '2026-12-03T08:00:00Z', question: 'Q', text: 'A', questionType: null, version: 2, origin: null, sourceDocument: null, status: 'done', error: null }}
         canCancel={false}
         onCancel={vi.fn()}
         onModify={onModify}
@@ -312,7 +312,7 @@ describe('LiveAssistant and AnswerCard', () => {
     const { api, fetchImpl } = fakeApi(() => json({}));
     renderWithApp(<LiveAssistant sessionId="s1" />, { api });
     fireEvent.submit(screen.getByLabelText('Question'));
-    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(fetchImpl.mock.calls.filter((call) => call[1]?.method === 'POST')).toHaveLength(0);
     expect(screen.getByText(/Suggested answers appear here/)).toBeInTheDocument();
   });
 });

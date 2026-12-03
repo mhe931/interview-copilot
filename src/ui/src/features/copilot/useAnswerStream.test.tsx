@@ -9,6 +9,7 @@ import { useAnswerStream } from './useAnswerStream';
 function setup(prefs: unknown | Response, answerResponse = sse(['meta', '{"questionType":"Behavioral","version":1}'], ['delta', 'Hi'], ['done', ''])) {
   const askKeys: (string | null)[] = [];
   const { api } = fakeApi((url, init) => {
+    if (url.endsWith('/transcript')) return json({ answers: [] });
     if (url.endsWith('/api/preferences')) return prefs instanceof Response ? prefs : json(prefs);
     askKeys.push(new Headers(init.headers).get('X-Llm-Api-Key'));
     return answerResponse;
