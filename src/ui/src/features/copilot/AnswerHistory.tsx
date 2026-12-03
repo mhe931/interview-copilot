@@ -28,7 +28,7 @@ export function AnswerHistory({
   }
 
   return (
-    <section className={compact ? 'flex min-h-0 flex-1 flex-col gap-2' : 'grid min-h-0 gap-2'}>
+    <section className={compact ? 'flex max-h-[45%] min-h-0 shrink-0 flex-col gap-2' : 'grid min-h-0 gap-2'}>
       <h3 id={headingId} className="shrink-0 text-sm font-semibold text-muted-foreground">
         Previous questions
       </h3>

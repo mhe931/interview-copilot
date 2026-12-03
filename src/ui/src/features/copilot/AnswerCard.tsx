@@ -37,7 +37,7 @@ export function AnswerCard({
           </span>
         )}
       </header>
-      <p className={`min-h-0 whitespace-pre-wrap break-words text-base leading-relaxed [overflow-wrap:anywhere] [scrollbar-gutter:stable] ${compact ? 'max-h-24 overflow-y-auto pr-1' : 'max-h-56 overflow-y-auto pr-1'}`}>
+      <p className={`whitespace-pre-wrap break-words leading-relaxed [overflow-wrap:anywhere] ${compact ? 'text-sm' : 'max-h-56 min-h-0 overflow-y-auto pr-1 text-base [scrollbar-gutter:stable]'}`}>
         {answer.text || (busy ? 'Thinking…' : '')}
       </p>
       {answer.error && (

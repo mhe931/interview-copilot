@@ -162,7 +162,7 @@ export function LiveAssistant({
 
   return (
     <section className={compact ? 'flex h-full min-h-0 flex-col gap-2 overflow-hidden' : 'grid min-h-0 gap-4'}>
-      <div className={compact ? 'min-h-0 flex-[0_1_72%] overflow-y-auto pr-1' : 'grid gap-4'}>
+      <div className={compact ? 'grid min-h-0 flex-1 content-start gap-3 overflow-y-auto pr-1 [scrollbar-gutter:stable] overscroll-contain' : 'grid gap-4'}>
       <div className="flex shrink-0 items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">{autoAnswer ? 'Auto-answer is on.' : 'Auto-answer is paused.'}</p>
         <div className="flex flex-wrap justify-end gap-2">
