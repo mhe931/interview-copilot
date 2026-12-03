@@ -182,8 +182,31 @@ install step.
   transcript segments as the pre-install backup. The encrypted auth file was
   restored byte-for-byte from backup and the packaged data-directory config
   was restored to its normal empty value.
-- The actual overlay history could not be completed without the installer
-  lifecycle closing the renderer during a test-profile backend switch and
-  concurrent user interaction. It is not claimed as passed. PR #9 remains a
-  draft; GitHub reported no CI runs/checks, and no merge or branch deletion
-  was performed because the owner's acceptance gate is incomplete.
+- Installed-window verification used an isolated synthetic profile: a copy of
+  the packaged backend with its own data directory, a local test-only model
+  stub, and a synthetic account/session. The user's database was never opened
+  for writing and the encrypted auth file was restored byte-for-byte afterwards.
+- In the real installed windows: saved history loaded newest first with
+  correct question/answer pairing in both the 1200x800 main window and the
+  440x360 overlay; disclosures toggled by click, Enter, and Space with
+  expanded/collapsed state exposed and a visible focus ring; questions asked
+  from either window streamed in both, the previous current answer moved once
+  to the top of history in both, and no entry was duplicated; the overlay
+  history position stayed fixed during every streamed token; after closing the
+  overlay and reloading, the latest saved answer was current and older answers
+  were history, with the unsaved superseded answer correctly absent.
+- The real compact overlay exposed nested scrollers, partially clipped
+  modifier buttons, and a history viewport of about 54-84px. Commit `e8b588d`
+  makes the overlay's top region the single scroller (no inner answer
+  `max-h` when compact) and gives history a bounded `max-h-[45%]` share. Re-
+  verified in the installed overlay: long answers wrap, Regenerate/Shorter/
+  Longer are reachable, about 2.5 history rows show with internal scrolling,
+  Stop answer is available while streaming, and the window stays 440x360
+  through expand, collapse, streaming, and completion.
+- Final installer SHA-256
+  `62B512DC9CDEAC3F41C571775BA8936007FB530723C69B67E088F24B710F3D3C`, built
+  from `e8b588d`; the installed UI bundle hash matches the build output.
+- This fork registers no CI workflow runs (only the dynamic Copilot workflow)
+  and `main` has no required checks, so validation relies on the local runs
+  above. Microphone and Zoom capture were not exercised; their code paths
+  were not changed.
