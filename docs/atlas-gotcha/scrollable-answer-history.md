@@ -164,6 +164,26 @@ install step.
   `Should_NotSendKeepAlive_While_AudioKeepsFlowing` timing test failing once;
   integration and architecture suites passed, and that exact test passed when
   rerun alone. The focused saved-answer integration contract also passed.
-- The branch installer was installed per-user and the 1200x800 main window was
-  observed. Final overlay history inspection, rebuilt final installer,
-  PR checks, merge, and branch cleanup remain to be recorded.
+- Final backend verification passed formatting, 108/108 integration tests and
+  4/4 architecture tests. The 682-test unit run hit two unrelated concurrent
+  Deepgram/timeout timing failures; both passed when rerun together in
+  isolation.
+- Built installer SHA-256
+  `A4FA682683912496D08B1F915A364985DDA5DDA2211931A6ACB781D2C5957E28`
+  from commit `830baa2` and installed it at
+  `%LOCALAPPDATA%\Programs\InterviewCopilot\InterviewCopilot.exe`. The
+  1200x800 main window, loaded packaged UI, installer, and shortcut were
+  observed without elevation.
+- Verified backups:
+  `%LOCALAPPDATA%\InterviewCopilot\backups\issue8-premerge-ed1514e-20261203-115821`
+  and `%LOCALAPPDATA%\InterviewCopilot\backups\issue8-pre-final-20261203-123923`.
+  The current backend database passes `integrity_check` and has exactly the
+  same one account, two sessions, 62 answers, five documents, and 828
+  transcript segments as the pre-install backup. The encrypted auth file was
+  restored byte-for-byte from backup and the packaged data-directory config
+  was restored to its normal empty value.
+- The actual overlay history could not be completed without the installer
+  lifecycle closing the renderer during a test-profile backend switch and
+  concurrent user interaction. It is not claimed as passed. PR #9 remains a
+  draft; GitHub reported no CI runs/checks, and no merge or branch deletion
+  was performed because the owner's acceptance gate is incomplete.

@@ -78,9 +78,12 @@ Scenario: retain persisted history across app flows
   `AnswerCard`, main session page, and overlay.
 - [x] Assemble: focused tests first; expose saved IDs; implement shared
   history/disclosures/layout; validate source and builds.
-- [ ] Stress-test: ordering, pairing, mouse/keyboard, long wrapping, scroll
-  retention, stale events, duplicate delivery, restart persistence, Duplicate
-  isolation, actual main and overlay windows.
+- [x] Source stress-test: ordering, pairing, mouse/keyboard, long wrapping,
+  scroll retention, stale events, duplicate delivery, restart persistence, and
+  Duplicate isolation.
+- [ ] Installed acceptance: observe the actual overlay history at 440x360 and
+  both installed windows synchronized; the actual 1200x800 main window was
+  observed, but overlay acceptance was blocked by the app lifecycle.
 
 ## GOTCHA
 
