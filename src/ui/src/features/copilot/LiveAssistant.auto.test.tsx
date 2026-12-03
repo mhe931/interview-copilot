@@ -138,13 +138,13 @@ describe('LiveAssistant automatic answers', () => {
     const socket = await openSocket();
 
     send(socket, 'transcript.segment', { speaker: 'Candidate', text: 'Tell me about a time you led a team.' });
-    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(fetchImpl.mock.calls.some((call) => call[1]?.method === 'POST')).toBe(false);
 
     await userEvent.click(screen.getByRole('button', { name: 'Ask from mic' }));
     expect(await screen.findByText(/Mic question mode is active/)).toBeInTheDocument();
     send(socket, 'transcript.segment', { speaker: 'Candidate', text: 'I led a team with six engineers.' });
     expect(await screen.findByText(/Ordinary speech was not sent/)).toBeInTheDocument();
-    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(fetchImpl.mock.calls.some((call) => call[1]?.method === 'POST')).toBe(false);
 
     await userEvent.click(screen.getByRole('button', { name: 'Ask from mic' }));
     expect(await screen.findByText(/Mic question mode is active/)).toBeInTheDocument();
@@ -166,7 +166,7 @@ describe('LiveAssistant automatic answers', () => {
 
     expect(await screen.findByText('Microphone question mode stopped.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ask from mic' })).toBeEnabled();
-    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(fetchImpl.mock.calls.some((call) => call[1]?.method === 'POST')).toBe(false);
   });
 
   it('offers an explicit retry when the mic repeats a question just heard from meeting audio', async () => {
@@ -183,7 +183,7 @@ describe('LiveAssistant automatic answers', () => {
     send(socket, 'transcript.segment', { speaker: 'Candidate', text: question });
 
     expect(await screen.findByRole('button', { name: 'Answer anyway' })).toBeInTheDocument();
-    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(fetchImpl.mock.calls.some((call) => call[1]?.method === 'POST')).toBe(false);
     await userEvent.click(screen.getByRole('button', { name: 'Answer anyway' }));
     expect(await screen.findByText('Retried answer')).toBeInTheDocument();
     const post = fetchImpl.mock.calls.find((call) => call[1]?.method === 'POST')!;
@@ -273,7 +273,8 @@ describe('LiveAssistant automatic answers', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Pause auto-answer' }));
     expect(await screen.findByRole('button', { name: 'Resume auto-answer' })).toBeInTheDocument();
-    expect(JSON.parse(String(fetchImpl.mock.calls[0]![1]!.body))).toEqual({ enabled: false });
+    const firstToggle = fetchImpl.mock.calls.find((call) => call[1]?.method === 'PUT');
+    expect(JSON.parse(String(firstToggle![1]!.body))).toEqual({ enabled: false });
 
     await userEvent.click(screen.getByRole('button', { name: 'Resume auto-answer' }));
     expect(await screen.findByRole('button', { name: 'Pause auto-answer' })).toBeInTheDocument();
@@ -308,7 +309,7 @@ describe('LiveAssistant automatic answers', () => {
     send(socket, 'question.detected', { segmentId: 'g1', text: 'Walk me through your resume.' });
     expect(screen.getByText('Walk me through your resume.')).toBeInTheDocument();
     expect(screen.queryByText('Thinking…')).not.toBeInTheDocument();
-    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(fetchImpl.mock.calls.some((call) => call[1]?.method === 'POST')).toBe(false);
 
     await userEvent.click(screen.getByRole('button', { name: 'Answer it' }));
 

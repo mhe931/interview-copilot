@@ -37,8 +37,8 @@ export function OverlayPage() {
 
   return (
     <div className="h-screen p-2">
-      <div className="h-full overflow-auto rounded-xl border border-border bg-background/95 p-3 shadow-lg [-webkit-app-region:drag]">
-        <div className="[-webkit-app-region:no-drag]">
+      <div className="h-full overflow-hidden rounded-xl border border-border bg-background/95 p-3 shadow-lg [-webkit-app-region:drag]">
+        <div className="h-full min-h-0 [-webkit-app-region:no-drag]">
           {result?.sessionId === sessionId && 'error' in result && (
             <div className="grid gap-2">
               <p role="alert" className="text-sm text-destructive">Could not load session settings: {result.error}</p>

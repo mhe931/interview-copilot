@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/form';
 import { useApp } from '@/lib/app-context';
 import { AnswerCard } from './AnswerCard';
+import { AnswerHistory } from './AnswerHistory';
 import { useAnswerStream } from './useAnswerStream';
 import { useSessionEvents, type SessionEvent } from './useSessionEvents';
 
@@ -24,7 +25,7 @@ export function LiveAssistant({
   onAutoAnswerChanged?: (enabled: boolean) => void;
 }) {
   const { api, platform } = useApp();
-  const { answer, ask, cancel, canCancel, beginAuto, beginExternal, applyEvent } = useAnswerStream(sessionId);
+  const { answer, history, historyError, reloadHistory, ask, cancel, canCancel, beginAuto, beginExternal, applyEvent } = useAnswerStream(sessionId);
   const [question, setQuestion] = useState('');
   const [autoAnswer, setAutoAnswer] = useState(initialAutoAnswer);
   const [pausedQuestion, setPausedQuestion] = useState<string | null>(null);
@@ -160,8 +161,9 @@ export function LiveAssistant({
   }
 
   return (
-    <section className={compact ? 'grid gap-3' : 'grid gap-4'}>
-      <div className="flex items-center justify-between gap-2">
+    <section className={compact ? 'flex h-full min-h-0 flex-col gap-2 overflow-hidden' : 'grid min-h-0 gap-4'}>
+      <div className={compact ? 'min-h-0 flex-[0_1_72%] overflow-y-auto pr-1' : 'grid gap-4'}>
+      <div className="flex shrink-0 items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">{autoAnswer ? 'Auto-answer is on.' : 'Auto-answer is paused.'}</p>
         <div className="flex flex-wrap justify-end gap-2">
           <Button
@@ -180,7 +182,7 @@ export function LiveAssistant({
           </Button>
         </div>
       </div>
-      <p className="text-xs text-muted-foreground">Keyboard: Tab to Ask from mic, then Enter. Shortcut: Alt+Shift+M; Escape stops listening.</p>
+      <p className={compact ? 'sr-only' : 'text-xs text-muted-foreground'}>Keyboard: Tab to Ask from mic, then Enter. Shortcut: Alt+Shift+M; Escape stops listening.</p>
       {micMessage && <p role="status" aria-live="polite" className="text-sm text-muted-foreground">{micMessage}</p>}
       {micError && <p role="alert" className="text-sm text-destructive">{micError}</p>}
       {duplicateMicQuestion && (
@@ -231,7 +233,16 @@ export function LiveAssistant({
         canCancel={canCancel}
         onCancel={cancel}
         onModify={(modifier) => void ask(answer.question, modifier, answer)}
+        compact={compact}
       />
+      </div>
+      {historyError && (
+        <div role="status" className="flex shrink-0 items-center justify-between gap-2 text-xs text-destructive">
+          <span>Could not load answer history: {historyError}</span>
+          <Button type="button" size="sm" variant="outline" onClick={reloadHistory}>Retry</Button>
+        </div>
+      )}
+      <AnswerHistory history={history} compact={compact} />
     </section>
   );
 }

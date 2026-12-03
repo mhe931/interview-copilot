@@ -18,8 +18,8 @@ const transcript: Transcript = {
     { atMs: 65_000, speaker: 'Candidate', text: 'Second line' },
   ],
   answers: [
-    { createdAt: '2026-10-15T09:10:00Z', question: 'Later question', questionType: 'Situational', version: 2, text: 'Later answer', origin: 'Generated', sourceDocument: null },
-    { createdAt: '2026-10-15T09:05:00Z', question: 'Early question', questionType: 'Behavioral', version: 1, text: 'Early answer', origin: 'Prepared', sourceDocument: 'questions.txt' },
+    { id: 'answer-later', createdAt: '2026-10-15T09:10:00Z', question: 'Later question', questionType: 'Situational', version: 2, text: 'Later answer', origin: 'Generated', sourceDocument: null },
+    { id: 'answer-early', createdAt: '2026-10-15T09:05:00Z', question: 'Early question', questionType: 'Behavioral', version: 1, text: 'Early answer', origin: 'Prepared', sourceDocument: 'questions.txt' },
   ],
   attempts: [
     { id: 'p2', question: 'Second practice?', answerText: 'Second answer', score: 9, feedback: 'Great', createdAt: '2026-10-15T09:30:00Z' },

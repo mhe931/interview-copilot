@@ -200,7 +200,9 @@ public sealed class ApiTests : IClassFixture<ApiFactory>
 
         response.Content.Headers.ContentType!.MediaType.Should().Be("text/event-stream");
         body.Should().Contain("event: meta").And.Contain("event: delta").And.Contain("data: Suggested ").And.Contain("event: done");
-        transcript!.Answers.Should().ContainSingle().Which.Text.Should().Be("Suggested answer.");
+        var answer = transcript!.Answers.Should().ContainSingle().Which;
+        answer.Id.Should().NotBeEmpty();
+        answer.Text.Should().Be("Suggested answer.");
         pdf.Content.Headers.ContentType!.MediaType.Should().Be("application/pdf");
     }
 
