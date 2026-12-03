@@ -44,6 +44,21 @@ public sealed class ApiTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Should_AllowPackagedDesktopOrigin_Preflight()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Options, "/api/auth/sign-in");
+        request.Headers.Add("Origin", "app://interview-copilot");
+        request.Headers.Add("Access-Control-Request-Method", "POST");
+        request.Headers.Add("Access-Control-Request-Headers", "content-type");
+
+        var response = await _factory.CreateClient().SendAsync(request, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        response.Headers.GetValues("Access-Control-Allow-Origin")
+            .Should().ContainSingle().Which.Should().Be("app://interview-copilot");
+    }
+
+    [Fact]
     public async Task Should_RejectAnonymousRequests()
     {
         var response = await _factory.CreateClient().GetAsync("/api/sessions", Ct);

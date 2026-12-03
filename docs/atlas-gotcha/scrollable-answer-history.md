@@ -153,6 +153,10 @@ install step.
 - Bounded the current answer and history at the existing Electron dimensions.
   The overlay's 440x360 shell is unchanged and now clips at the shell rather
   than growing the window; the 1200x800 main shell is also unchanged.
+- Installed-runtime validation found that ASP.NET's URI origin matcher rejected
+  the packaged app's configured `app://interview-copilot` preflight. Replaced it
+  with an exact configured-origin predicate and an integration regression test;
+  no wildcard or unconfigured origin is accepted.
 - Source verification: UI 261/261, desktop 74/74, UI lint/typecheck/build,
   desktop lint/typecheck/build, and backend API Release build passed. UI line
   coverage is 97.55%; desktop line coverage is 98.19%.
@@ -160,5 +164,6 @@ install step.
   `Should_NotSendKeepAlive_While_AudioKeepsFlowing` timing test failing once;
   integration and architecture suites passed, and that exact test passed when
   rerun alone. The focused saved-answer integration contract also passed.
-- Real installed Electron main/overlay inspection, final installer backup and
-  installation, PR checks, merge, and branch cleanup remain to be recorded.
+- The branch installer was installed per-user and the 1200x800 main window was
+  observed. Final overlay history inspection, rebuilt final installer,
+  PR checks, merge, and branch cleanup remain to be recorded.
